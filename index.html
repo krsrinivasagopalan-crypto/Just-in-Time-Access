@@ -339,7 +339,7 @@ const cast = {
 
 const scenes = [
   {
-    eyebrow: "Introduction · 01 / 13",
+    eyebrow: "Introduction · 01 / 14",
     title: "A solution I built",
     summary: "Srinivasagopalan · Cyber Security Engineer - Senior Consultant. A Just-in-Time Access solution built at one of the organizations I worked with.",
     art: [["stamp", "Just-in-Time production access"], ["pair", "Srinivasagopalan", "Cyber Security Engineer - Senior Consultant"], ["down"], ["safe", "Approved access", "Only when needed, for a limited time"]],
@@ -348,7 +348,16 @@ const scenes = [
     ]
   },
   {
-    eyebrow: "The challenge · 02 / 13",
+    eyebrow: "Role-play setup · 02 / 14",
+    title: "Meet the people behind the problem",
+    summary: "Priya, the GRC Lead, flags standing production access. Srini, the IAM Lead, proposes JIT access and migration. Kelly, a Production Engineer, demonstrates the before-and-after experience.",
+    art: [["pair", "Priya · GRC Lead", "Raises the standing-access risk"], ["pair", "Srini · IAM Lead", "Designs JIT access and migration"], ["pair", "Kelly · Production Engineer", "Activates access for assigned work"], ["safe", "The plot", "Replace standing privileges with approved, time-limited access"]],
+    lines: [
+      ["iam", "Before the role-play begins, here’s the cast and the story. Priya is the GRC Lead who raises the risk of permanent production privileges. I’m Srini, the IAM Lead designing JIT access and leading the migration. Kelly is a Production Engineer who will demonstrate the experience before and after activation. Together, we move from standing access to approved, time-limited access."]
+    ]
+  },
+  {
+    eyebrow: "The challenge · 03 / 14",
     title: "Access that never clocks out",
     summary: "Roles make access easy to assign. But a permanent role can leave powerful production privileges available long after the work is done.",
     art: [["person", "Production engineer", "A team member"], ["down"], ["role", "Prod-Operator role", "Privileged commands"], ["down"], ["alert", "Always active", "No expiry by default"]],
@@ -360,7 +369,7 @@ const scenes = [
     ]
   },
   {
-    eyebrow: "Why it matters · 03 / 13",
+    eyebrow: "Why it matters · 04 / 14",
     title: "A bigger blast radius",
     summary: "If an account with standing production privileges is compromised, an attacker may inherit access that was never needed at that moment.",
     art: [["alert", "Compromised account", "Standing privilege present"], ["down-red"], ["danger", "Production system", "High-impact actions"], ["pair", "Always-on access", "Avoidable exposure"]],
@@ -372,7 +381,7 @@ const scenes = [
     ]
   },
   {
-    eyebrow: "The principle · 04 / 13",
+    eyebrow: "The principle · 05 / 14",
     title: "Eligible, not always active",
     summary: "Keep approved production roles available to the right people, but activate them only when a specific piece of work requires them.",
     art: [["person", "Approved user", "Eligible for a role"], ["down"], ["safe", "Activate when needed", "Just-in-Time role"], ["down"], ["timer", "Time-bound session", "Access expires"]],
@@ -384,7 +393,7 @@ const scenes = [
     ]
   },
   {
-    eyebrow: "The approval model · 05 / 13",
+    eyebrow: "The approval model · 06 / 14",
     title: "Approve eligibility once",
     summary: "A one-time request establishes who may activate a JIT role. The manager and role owner approve eligibility; activations follow policy and work checks, and eligibility is periodically reviewed through User Access Re-certification.",
     art: [["person", "User requests eligibility", "JIT-Prod-Operator"], ["pair", "Manager approval", "Role owner approval"], ["down"], ["safe", "Eligible for activation", "Approved role is available"]],
@@ -397,7 +406,7 @@ const scenes = [
     ]
   },
   {
-    eyebrow: "The activation check · 06 / 13",
+    eyebrow: "The activation check · 07 / 14",
     title: "Connect access to the work",
     summary: "For routine work, use the user’s assigned incident or change request as evidence. Check that the requested role and privileges fit the work being handled.",
     art: [["ticket", "Assigned work item", "Incident or change"], ["down"], ["safe", "Check user + scope", "Does the work justify this role?"], ["down"], ["role", "JIT activation", "Only the needed privilege"]],
@@ -409,7 +418,7 @@ const scenes = [
     ]
   },
   {
-    eyebrow: "Architecture · 07 / 13",
+    eyebrow: "Architecture · 08 / 14",
     title: "IdentityIQ RBAC, end to end",
     summary: "SailPoint IdentityIQ is the control plane: RBAC roles bundle entitlement types, role intelligence separates production from non-production, and JIT activation is checked, time-limited, and removed at expiry.",
     art: [["architecture"]],
@@ -422,7 +431,7 @@ const scenes = [
     ]
   },
   {
-    eyebrow: "Production console · 08 / 13",
+    eyebrow: "Production console · 09 / 14",
     title: "Before: the role is inactive",
     summary: "Kelly is signed in to production, but the privileged role is not active. The assigned work item alone does not grant elevated access.",
     art: [["console", "before"]],
@@ -433,7 +442,7 @@ const scenes = [
     ]
   },
   {
-    eyebrow: "Production console · 09 / 13",
+    eyebrow: "Production console · 10 / 14",
     title: "After: activate for the task",
     summary: "Kelly activates the eligible role against the assigned incident for a selected, policy-capped duration. The same command now succeeds; access expires automatically.",
     art: [["console", "after"]],
@@ -445,7 +454,7 @@ const scenes = [
     ]
   },
   {
-    eyebrow: "The exception path · 10 / 13",
+    eyebrow: "The exception path · 11 / 14",
     title: "Urgent work, no ticket yet?",
     summary: "A genuine emergency may not have an incident or change request ready. Provide an exception route that requires manager approval before activation.",
     art: [["alert", "Urgent production need", "No linked incident / change"], ["down"], ["gold", "Manager review", "Exception approval"], ["down"], ["safe", "Time-bound activation", "Reason recorded"]],
@@ -457,7 +466,7 @@ const scenes = [
     ]
   },
   {
-    eyebrow: "The time limit · 11 / 13",
+    eyebrow: "The time limit · 12 / 14",
     title: "Privilege with an end time",
     summary: "Every activation is for a selected duration, subject to a configured maximum. At expiry, the elevated role is removed automatically.",
     art: [["safe", "Activation approved", "Selected duration"], ["down"], ["timer", "Maximum duration enforced", "Session countdown"], ["down"], ["alert", "Role expires", "Privilege removed"]],
@@ -469,7 +478,7 @@ const scenes = [
     ]
   },
   {
-    eyebrow: "The rollout · 12 / 13",
+    eyebrow: "The rollout · 13 / 14",
     title: "Move existing access over",
     summary: "Engineer the JIT roles, migrate users who held permanent high-privilege production access, then remove those permanent assignments.",
     art: [["role", "Build JIT roles", "Approval + activation policy"], ["down"], ["person", "Migrate current users", "Existing privileged users"], ["down"], ["alert", "Remove standing access", "No permanent high privilege"]],
@@ -481,7 +490,7 @@ const scenes = [
     ]
   },
   {
-    eyebrow: "The outcome · 13 / 13",
+    eyebrow: "The outcome · 14 / 14",
     title: "Less idle access. More control.",
     summary: "The change eliminated permanent high-privilege production access and reduced idle production access by 48%.",
     art: [["metric", "48%", "reduction in idle production access"], ["pair", "No permanent high-privilege production access", "Activate only for approved work"], ["stamp", "Just in Time · Just enough · Just for now"]],
