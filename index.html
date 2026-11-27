@@ -696,6 +696,13 @@ function loadVoices() {
 }
 
 function voiceFor(who) {
+  if (who === "grc") {
+    const femaleVoice = /\b(Ava|Allison|Amy|Aria|Emma|Fiona|Flo|Grandma|Jenny|Joanna|Karen|Moira|Nicky|Samantha|Sandy|Serena|Shelley|Susan|Tessa|Victoria|Zira)\b/i;
+    return voices.find(v => /\bSamantha\b/i.test(v.name))
+      || voices.find(v => femaleVoice.test(v.name))
+      || voices.find(v => /\bfemale\b/i.test(v.name))
+      || voices[0];
+  }
   if (who !== "iam") return voices[0];
   const googleVoices = voices.filter(v => /google/i.test(v.name));
   const maleVoice = /\b(Alex|Daniel|Tom|Nathan|Aaron|Evan|Arthur|Oliver|Fred|Ralph|Reed|Rocko|Male)\b/i;
