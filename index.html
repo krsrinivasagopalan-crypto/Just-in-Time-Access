@@ -1,0 +1,878 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101b2c">
+<title>Just-in-Time Access | An interactive explainer</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #101b2c;
+  --panel: #17263a;
+  --panel-soft: #1d3048;
+  --ink: #edf4fb;
+  --muted: #9eb0c4;
+  --line: #334860;
+  --cyan: #54d6ce;
+  --gold: #f3c76a;
+  --red: #ff777d;
+  --green: #83e0aa;
+  --sans: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+* { box-sizing: border-box; }
+body {
+  min-height: 100vh;
+  margin: 0;
+  padding: 22px;
+  color: var(--ink);
+  background:
+    radial-gradient(ellipse at 80% 0%, #1c3650 0, transparent 38rem),
+    var(--bg);
+  font-family: var(--sans);
+}
+button, select { font: inherit; }
+button { color: inherit; }
+.app { width: min(1120px, 100%); margin: 0 auto; }
+.topline, .controls, .scene-meta, .visual-head, .speaker-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.topline { margin-bottom: 16px; }
+.brand { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 750; letter-spacing: .11em; text-transform: uppercase; }
+.brand-mark { display: grid; width: 30px; height: 30px; place-items: center; color: var(--bg); background: var(--cyan); border-radius: 9px; font-size: 16px; }
+.top-tag { color: var(--muted); font-size: 12px; }
+.progress-track { height: 4px; overflow: hidden; background: #26384e; border-radius: 9px; }
+.progress { width: 0; height: 100%; background: linear-gradient(90deg, var(--cyan), #88edc0); transition: width .45s ease; }
+.stage {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.02fr) minmax(340px, .98fr);
+  min-height: min(690px, calc(100vh - 190px));
+  margin-top: 16px;
+  overflow: hidden;
+  cursor: pointer;
+  border: 1px solid #344960;
+  border-radius: 20px;
+  background: rgba(18, 31, 49, .88);
+  box-shadow: 0 24px 80px #06101d80;
+}
+.story { display: flex; min-width: 0; flex-direction: column; padding: clamp(24px, 4vw, 46px); }
+.eyebrow { margin: 0 0 12px; color: var(--cyan); font-size: 11px; font-weight: 800; letter-spacing: .15em; text-transform: uppercase; }
+h1 { max-width: 16ch; margin: 0; font-size: clamp(27px, 3.8vw, 44px); letter-spacing: -.045em; line-height: 1.06; }
+.summary { max-width: 53ch; margin: 14px 0 0; color: #c1cfde; font-size: 15px; line-height: 1.55; }
+.visual {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 280px;
+  flex-direction: column;
+  justify-content: center;
+  margin-top: 24px;
+  padding: 20px;
+  overflow: hidden;
+  border: 1px solid #334961;
+  border-radius: 16px;
+  background:
+    linear-gradient(#ffffff06 1px, transparent 1px),
+    linear-gradient(90deg, #ffffff06 1px, transparent 1px),
+    #132237;
+  background-size: 24px 24px;
+}
+.visual::after { position: absolute; right: -70px; bottom: -100px; width: 230px; height: 230px; border: 1px solid #54d6ce1c; border-radius: 50%; content: ""; }
+.visual-head { position: absolute; z-index: 1; top: 16px; right: 18px; left: 18px; color: var(--muted); font-size: 10px; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; }
+.diagram { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding-top: 18px; }
+.node { display: flex; min-width: 180px; align-items: center; gap: 11px; padding: 11px 14px; border: 1px solid #405872; border-radius: 12px; background: #1a2c42ed; box-shadow: 0 8px 20px #06101d2e; animation: arrive .45s both; }
+.node-icon { display: grid; width: 34px; height: 34px; flex: 0 0 auto; place-items: center; border-radius: 10px; background: #243d57; font-size: 17px; }
+.node b, .node small { display: block; }
+.node b { font-size: 13px; }
+.node small { margin-top: 3px; color: var(--muted); font-size: 11px; }
+.node.danger { border-color: #9b454f; background: #3a2533ed; }
+.node.danger .node-icon { background: #743740; }
+.node.safe { border-color: #348c7e; }
+.node.safe .node-icon { color: #071d20; background: var(--cyan); }
+.node.gold { border-color: #8d7442; }
+.node.gold .node-icon { background: #58482b; }
+.arrow-down { color: #688199; font-size: 20px; line-height: .65; animation: arrive .4s both; }
+.arrow-down.pulse { color: var(--red); }
+.pair { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.mini { padding: 8px 11px; border: 1px solid #405872; border-radius: 9px; background: #1a2c42; color: #cfdae6; font-size: 11px; animation: arrive .45s both; }
+.mini.active { border-color: var(--cyan); color: var(--cyan); }
+.mini.alert { border-color: #9b454f; color: #ffafb2; }
+.stamp { display: inline-flex; align-items: center; gap: 7px; padding: 7px 10px; border: 1px solid #348c7e; border-radius: 99px; color: var(--green); background: #173c3b; font-size: 11px; font-weight: 750; animation: arrive .45s both; }
+.timer { width: min(245px, 90%); padding: 12px 14px; border: 1px solid #3c6171; border-radius: 11px; background: #162e40; animation: arrive .45s both; }
+.timer-label { display: flex; justify-content: space-between; gap: 10px; color: #c7d7e5; font-size: 11px; }
+.timer-track { height: 6px; margin-top: 10px; overflow: hidden; border-radius: 9px; background: #324d5f; }
+.timer-fill { width: 72%; height: 100%; border-radius: inherit; background: var(--cyan); animation: drain 5s linear infinite; }
+.metric { color: var(--cyan); font-size: clamp(52px, 8vw, 82px); font-weight: 850; letter-spacing: -.07em; line-height: 1; animation: arrive .6s both; }
+.metric-caption { max-width: 22ch; color: #d7e3ed; font-size: 14px; line-height: 1.45; text-align: center; }
+.console-scene { display: grid; width: min(100%, 500px); gap: 10px; }
+.operator { display: flex; align-items: center; gap: 9px; color: #dbe7f1; font-size: 11px; }
+.operator-avatar { display: grid; width: 32px; height: 32px; place-items: center; border: 1px solid #4a8173; border-radius: 50%; background: #244b47; color: #b6f1d0; font-weight: 800; animation: operator-breathe 2.4s ease-in-out infinite; }
+.console-scene.after .operator-avatar { animation: operator-type .5s ease-in-out infinite alternate; }
+.operator small { display: block; margin-top: 2px; color: var(--muted); font-size: 9px; }
+.console-tag { margin-left: auto; color: var(--gold); font-size: 8px; font-weight: 800; letter-spacing: .08em; text-align: right; }
+.terminal { min-width: 0; overflow: hidden; border: 1px solid #3b5068; border-radius: 11px; background: #09121e; box-shadow: 0 12px 30px #040a1266; }
+.terminal-head { display: flex; align-items: center; gap: 5px; padding: 9px 11px; border-bottom: 1px solid #28394c; background: #142237; }
+.terminal-dot { width: 7px; height: 7px; border-radius: 50%; background: #ff777d; }
+.terminal-dot:nth-child(2) { background: #f3c76a; }
+.terminal-dot:nth-child(3) { background: #83e0aa; }
+.terminal-title { margin-left: 4px; color: #93a8bd; font: 9px var(--sans); }
+.terminal-body { display: grid; gap: 4px; max-height: 205px; padding: 12px; overflow: auto; color: #d8e6f0; font: clamp(9px, 1.1vw, 12px)/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.terminal-line { width: 100%; max-width: 100%; white-space: pre-wrap; overflow-wrap: anywhere; clip-path: inset(0 100% 0 0); animation: terminal-type 1.35s steps(58, end) var(--delay, 0s) both; }
+.terminal-line.prompt { color: #8ce3d6; }
+.terminal-line.error { color: #ff858a; }
+.terminal-line.success { color: #8be4ad; }
+.terminal-line.dim { color: #93a8bd; }
+.architecture { display: grid; width: min(100%, 520px); gap: 7px; color: #dce8f2; font-size: 10px; }
+.arch-iiq { display: grid; gap: 7px; padding: 10px; border: 1px solid #347e7a; border-radius: 12px; background: #142f3a; box-shadow: 0 0 0 3px #54d6ce0a; }
+.arch-head { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
+.arch-head strong { color: var(--cyan); font-size: 12px; }
+.arch-head span { color: #93b7bd; font-size: 8px; text-align: right; }
+.arch-grid, .arch-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 7px; }
+.arch-card { min-width: 0; padding: 8px; border: 1px solid #3c5269; border-radius: 9px; background: #1a2b40; }
+.arch-card label { display: block; margin-bottom: 5px; color: var(--gold); font-size: 7px; font-weight: 850; letter-spacing: .09em; }
+.arch-card strong { display: block; font-size: 9px; line-height: 1.3; }
+.arch-card small { display: block; margin-top: 4px; color: #9fb2c4; font-size: 8px; line-height: 1.35; }
+.arch-tags, .arch-environments { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 6px; }
+.arch-tags span, .arch-environments span { padding: 3px 5px; border: 1px solid #4a627b; border-radius: 5px; color: #c9d8e6; font-size: 7px; }
+.arch-environments .prod { border-color: #9a5c5b; color: #ffb6b7; background: #412a35; }
+.arch-environments .nonprod { border-color: #4a8d83; color: #9de7da; background: #1c3c40; }
+.arch-environments b { color: var(--red); font-size: 12px; }
+.arch-arrow { color: var(--cyan); font-size: 14px; line-height: .8; text-align: center; animation: arrive .4s both; }
+.arch-card.target { border-color: #348c7e; background: #173c3b; }
+.arch-card.target label { color: var(--green); }
+.arch-card.expiry { border-style: dashed; border-color: #63778b; background: #192536; }
+.dialogue {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  border-left: 1px solid #334960;
+  background: linear-gradient(160deg, #192a40, #142237 75%);
+}
+.dialogue-head { padding: 24px 25px 16px; border-bottom: 1px solid #334960; }
+.dialogue-head .eyebrow { margin-bottom: 5px; }
+.dialogue-title { margin: 0; font-size: 18px; letter-spacing: -.02em; }
+.turn-count { color: var(--muted); font-size: 11px; }
+.room { position: relative; flex: 1; min-height: 420px; margin: 0 18px 18px; overflow: hidden; border: 1px solid #334961; border-radius: 16px; background: radial-gradient(ellipse at 50% 25%, #213750, #142237 76%); }
+.room-board { position: absolute; top: 16px; left: 7%; display: flex; width: 86%; height: 21%; flex-direction: column; justify-content: center; gap: 8px; padding: 10px 14px; border: 5px solid #526574; border-radius: 8px; background: #dce7e1; color: #243744; box-shadow: 0 8px 18px #06101d66; }
+.board-title { font-size: 8px; font-weight: 850; letter-spacing: .12em; }
+.board-flow { display: flex; align-items: center; justify-content: space-between; gap: 4px; font-size: clamp(8px, 1vw, 11px); font-weight: 750; }
+.board-flow span { padding: 4px 6px; border: 1px solid #92a99f; border-radius: 5px; background: #eef4f0; text-align: center; }
+.board-flow b { color: #27877f; }
+.spoken-bubble { position: absolute; z-index: 3; top: 30%; left: 7%; width: 86%; min-height: 86px; padding: 11px 14px; border: 1px solid #4d8990; border-radius: 13px 13px 13px 4px; background: #20384c; box-shadow: 0 8px 22px #07111f55; }
+.spoken-bubble::after { position: absolute; bottom: -8px; left: 22%; width: 15px; height: 15px; transform: rotate(45deg); border-right: 1px solid #4d8990; border-bottom: 1px solid #4d8990; background: #20384c; content: ""; }
+.spoken-by { display: flex; align-items: baseline; gap: 7px; margin: 0 0 6px; }
+.spoken-by strong { color: var(--cyan); font-size: 10px; }
+.spoken-by span { color: var(--muted); font-size: 9px; }
+.spoken-line { margin: 0; color: #eff5fa; font-size: 12px; line-height: 1.45; }
+.spoken-line.pop { animation: speech-in .28s ease-out both; }
+.meeting-table { position: absolute; z-index: 1; right: 7%; bottom: 13%; left: 7%; height: 11%; border: 1px solid #617486; border-radius: 50% 50% 4px 4px / 22% 22% 4px 4px; background: linear-gradient(180deg, #536879, #26394d 30%, #1c2b3c); box-shadow: 0 10px 20px #07111f77; }
+.people { position: absolute; z-index: 2; right: 5%; bottom: 14%; left: 5%; display: flex; align-items: flex-end; justify-content: space-evenly; gap: 4px; }
+.person { display: flex; min-width: 0; flex: 1; flex-direction: column; align-items: center; opacity: .58; transform: translateY(5px); transition: opacity .3s ease, transform .3s ease; }
+.person.active { opacity: 1; transform: translateY(-3px); }
+.person-art { display: block; width: clamp(62px, 7vw, 88px); height: auto; overflow: visible; filter: drop-shadow(0 5px 5px #07111f55); transform-origin: 50% 90%; }
+.person.active .person-art { animation: speaker-bob .55s ease-in-out infinite alternate; }
+.person.active .avatar-mouth { animation: mouth-talk .24s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: center; }
+.person.active .avatar-gesture { animation: gesture-talk .5s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: 50% 100%; }
+.person-name { margin-top: -1px; color: #f0f5f9; font-size: 9px; font-weight: 800; text-align: center; }
+.person-role { max-width: 96px; margin-top: 2px; color: #9fb2c4; font-size: 7px; line-height: 1.2; text-align: center; }
+.room[data-active="grc"] .spoken-bubble { border-color: #b18b50; }
+.room[data-active="grc"] .spoken-bubble::after { border-color: #b18b50; }
+.room[data-active="iam"] .spoken-bubble { border-color: #8578b8; }
+.room[data-active="iam"] .spoken-bubble::after { border-color: #8578b8; }
+.room[data-active="ops"] .spoken-bubble { border-color: #4d9a83; }
+.room[data-active="ops"] .spoken-bubble::after { border-color: #4d9a83; }
+.controls { flex-wrap: wrap; margin-top: 14px; }
+.control-group { display: flex; flex-wrap: wrap; gap: 8px; }
+.architecture-control { position: relative; }
+.architecture-popover {
+  position: absolute;
+  z-index: 20;
+  bottom: calc(100% + 10px);
+  left: 0;
+  width: min(520px, calc(100vw - 24px));
+  max-height: min(70vh, 620px);
+  padding: 14px;
+  overflow: auto;
+  border: 1px solid #426077;
+  border-radius: 14px;
+  background: #101b2c;
+  box-shadow: 0 18px 48px #06101dcc;
+}
+.architecture-popover[hidden] { display: none; }
+.btn {
+  min-height: 38px;
+  padding: 8px 12px;
+  border: 1px solid #415871;
+  border-radius: 9px;
+  background: #1b2b40;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+  transition: background .2s, border-color .2s, transform .2s;
+}
+.btn:hover { border-color: var(--cyan); background: #243c52; }
+.btn:active { transform: translateY(1px); }
+.btn.primary { border-color: var(--cyan); background: var(--cyan); color: #092022; }
+.btn.primary:hover { background: #82e9df; }
+.btn:focus-visible, select:focus-visible, .dot:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+select { max-width: 200px; min-height: 38px; padding: 7px 9px; border: 1px solid #415871; border-radius: 9px; background: #1b2b40; color: var(--ink); font-size: 12px; }
+.dots { display: flex; flex: 1; justify-content: flex-end; gap: 5px; }
+.dot { width: 8px; height: 8px; padding: 0; border: 0; border-radius: 99px; background: #43556b; cursor: pointer; transition: width .2s, background .2s; }
+.dot.current { width: 22px; background: var(--cyan); }
+.dot.visited:not(.current) { background: #618c8b; }
+.footnote { margin: 10px 2px 0; color: #8296ab; font-size: 10px; text-align: right; }
+.cover { position: absolute; z-index: 5; inset: 0; display: grid; place-items: center; padding: 24px; background: #0c1828d9; backdrop-filter: blur(5px); }
+.cover[hidden] { display: none; }
+.cover-card { width: min(480px, 100%); padding: clamp(24px, 5vw, 42px); border: 1px solid #426077; border-radius: 20px; background: #17283d; text-align: center; box-shadow: 0 25px 70px #07111f90; }
+.cover-card .brand-mark { width: 45px; height: 45px; margin: 0 auto 18px; font-size: 21px; }
+.cover-card h2 { margin: 0; font-size: clamp(27px, 5vw, 42px); letter-spacing: -.05em; }
+.cover-card p { margin: 13px auto 22px; color: #b6c6d6; font-size: 14px; line-height: 1.55; }
+.cover-author { display: grid; gap: 4px; margin: -7px auto 22px; color: #b6c6d6; font-size: 11px; }
+.cover-author strong { color: var(--ink); font-size: 13px; }
+.cover-card .btn { min-height: 46px; padding: 11px 18px; font-size: 14px; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+@keyframes arrive { from { opacity: 0; transform: translateY(7px) scale(.99); } to { opacity: 1; transform: none; } }
+@keyframes drain { from { width: 100%; } to { width: 0; } }
+@keyframes terminal-type { to { clip-path: inset(0 0 0 0); } }
+@keyframes speaker-bob { to { transform: translateY(-3px) rotate(2deg); } }
+@keyframes mouth-talk { to { transform: scaleY(.48); } }
+@keyframes gesture-talk { to { transform: rotate(5deg) translateY(-2px); } }
+@keyframes speech-in { from { opacity: .25; transform: translateY(5px); } to { opacity: 1; transform: none; } }
+@keyframes operator-breathe { 50% { transform: translateY(-2px); } }
+@keyframes operator-type { to { transform: translateY(-2px) rotate(5deg); box-shadow: 0 0 0 4px #54d6ce18; } }
+@keyframes speech-dots { to { background-position: 0 4px; } }
+@media (max-width: 800px) {
+  body { padding: 12px; }
+  .stage { grid-template-columns: 1fr; min-height: unset; }
+  .story { padding: 25px 22px 20px; }
+  .stage.paused * { animation-play-state: paused !important; }
+  .visual { min-height: 260px; margin-top: 20px; }
+  .dialogue { min-height: 475px; border-top: 1px solid #334960; border-left: 0; }
+  .dialogue-head { padding: 17px 20px 13px; }
+  .room { min-height: 405px; margin: 0 14px 14px; }
+  .architecture-popover { position: fixed; right: 12px; bottom: 90px; left: 12px; width: auto; max-width: 520px; margin-inline: auto; }
+  .dots { flex: 1 0 100%; justify-content: center; order: 2; padding-top: 5px; }
+  .footnote { text-align: center; }
+}
+@media (max-width: 460px) {
+  body { padding: 9px; }
+  .top-tag { font-size: 10px; text-align: right; }
+  .story { padding: 21px 16px 16px; }
+  .visual { min-height: 235px; padding: 14px; }
+  .dialogue { min-height: 455px; }
+  .dialogue-head { padding-inline: 16px; }
+  .room { min-height: 390px; margin: 0 10px 12px; }
+  .control-group { width: 100%; }
+  .control-group .btn { flex: 1; padding-inline: 8px; }
+  select { flex: 1; max-width: none; }
+  .dots { gap: 4px; }
+  .dot { width: 6px; height: 6px; }
+  .dot.current { width: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+</style>
+</head>
+<body>
+<main class="app">
+  <div class="topline">
+    <div class="brand"><span class="brand-mark" aria-hidden="true">J</span> Access, on purpose</div>
+    <div class="top-tag">A GRC × IAM conversation</div>
+  </div>
+  <div class="progress-track" id="progress-track" role="progressbar" aria-label="Walkthrough progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="progress" id="progress"></div></div>
+  <section class="stage" id="stage" aria-label="Just-in-Time Access walkthrough">
+    <div class="story">
+      <p class="eyebrow" id="eyebrow"></p>
+      <h1 id="title"></h1>
+      <p class="summary" id="summary"></p>
+      <div class="visual" id="visual" aria-label="Scene illustration"></div>
+    </div>
+    <section class="dialogue" aria-label="Conversation">
+      <header class="dialogue-head">
+        <p class="eyebrow">In person · around the table</p>
+        <div class="scene-meta"><h2 class="dialogue-title">A working session</h2><span class="turn-count" id="turn-count"></span></div>
+      </header>
+      <div class="room" id="transcript" aria-label="People speaking in person" aria-live="polite" aria-relevant="text"></div>
+    </section>
+    <div class="cover" id="cover">
+      <div class="cover-card">
+        <span class="brand-mark" aria-hidden="true">J</span>
+        <h2>Just-in-Time Production Access</h2>
+        <p>This is a walkthrough of a solution I built at one of the organizations I worked with, replacing permanent, highly privileged production access with approved, time-limited role activation.</p>
+        <div class="cover-author"><strong>Srinivasagopalan</strong><span>Cyber Security Engineer - Senior Consultant</span></div>
+        <button class="btn primary" id="start">Start the walkthrough</button>
+      </div>
+    </div>
+  </section>
+  <nav class="controls" aria-label="Walkthrough controls">
+    <div class="control-group">
+      <button class="btn primary" id="play" aria-label="Pause walkthrough">Pause</button>
+      <button class="btn" id="previous" aria-label="Previous scene">← Back</button>
+      <button class="btn" id="next" aria-label="Next scene">Next →</button>
+      <div class="architecture-control" id="architecture-control">
+        <button class="btn" id="architecture" type="button" aria-expanded="false" aria-controls="architecture-popover">Architecture</button>
+        <div class="architecture-popover" id="architecture-popover" role="region" aria-label="SailPoint IdentityIQ architecture" hidden></div>
+      </div>
+      <button class="btn" id="restart">Restart</button>
+      <button class="btn" id="voice" aria-pressed="true">Voice: On</button>
+      <select id="pace" aria-label="Conversation pace">
+        <option value="1.25">Pace: Relaxed</option>
+        <option value="1" selected>Pace: Normal</option>
+        <option value=".78">Pace: Quick</option>
+      </select>
+    </div>
+    <div class="dots" id="dots" aria-label="Choose a scene"></div>
+  </nav>
+  <p class="footnote">Click or tap the walkthrough to pause or resume. Use the controls or scene dots to explore; voice is optional.</p>
+</main>
+<script>
+const cast = {
+  grc: { name: "Priya", role: "GRC Lead", initials: "P", skin: "#bb805d", hair: "#33251f", shirt: "#b38a43" },
+  iam: { name: "Srini", role: "IAM Lead", initials: "S", skin: "#a96f51", hair: "#2b211d", shirt: "#665c9d", facialHair: true, glasses: true },
+  ops: { name: "Kelly", role: "Production Engineer", initials: "J", skin: "#e1b293", hair: "#453127", shirt: "#42816f" }
+};
+
+const scenes = [
+  {
+    eyebrow: "Introduction · 01 / 13",
+    title: "A solution I built",
+    summary: "Srinivasagopalan · Cyber Security Engineer - Senior Consultant. A Just-in-Time Access solution built at one of the organizations I worked with.",
+    art: [["stamp", "Just-in-Time production access"], ["pair", "Srinivasagopalan", "Cyber Security Engineer - Senior Consultant"], ["down"], ["safe", "Approved access", "Only when needed, for a limited time"]],
+    lines: [
+      ["iam", "This is a solution I built at one of the organizations I worked with. I’m Srinivasagopalan, Cyber Security Engineer - Senior Consultant. It replaces permanent, highly privileged production access with approved, time-limited Just-in-Time access."]
+    ]
+  },
+  {
+    eyebrow: "The challenge · 02 / 13",
+    title: "Access that never clocks out",
+    summary: "Roles make access easy to assign. But a permanent role can leave powerful production privileges available long after the work is done.",
+    art: [["person", "Production engineer", "A team member"], ["down"], ["role", "Prod-Operator role", "Privileged commands"], ["down"], ["alert", "Always active", "No expiry by default"]],
+    lines: [
+      ["grc", "I’m seeing too many users with permanent access to production systems—especially elevated, highly privileged access."],
+      ["grc", "These privileges stay available even when there’s no production work to do."],
+      ["grc", "We need to prevent users from keeping permanent access to production systems. Can IAM help us solve this?"],
+      ["iam", "Agreed. We can replace standing privileges with Just-in-Time access."]
+    ]
+  },
+  {
+    eyebrow: "Why it matters · 03 / 13",
+    title: "A bigger blast radius",
+    summary: "If an account with standing production privileges is compromised, an attacker may inherit access that was never needed at that moment.",
+    art: [["alert", "Compromised account", "Standing privilege present"], ["down-red"], ["danger", "Production system", "High-impact actions"], ["pair", "Always-on access", "Avoidable exposure"]],
+    lines: [
+      ["grc", "If one of these accounts is compromised, the attacker inherits production privileges that are already active."],
+      ["iam", "Right. The risk is not only misuse—it’s that elevated access is sitting idle on accounts every day."],
+      ["grc", "Then the control should remove permanent high-privilege access, not simply monitor whether it gets used."],
+      ["iam", "That’s the design goal. Production privilege should exist only for approved work and a limited time."]
+    ]
+  },
+  {
+    eyebrow: "The principle · 04 / 13",
+    title: "Eligible, not always active",
+    summary: "Keep approved production roles available to the right people, but activate them only when a specific piece of work requires them.",
+    art: [["person", "Approved user", "Eligible for a role"], ["down"], ["safe", "Activate when needed", "Just-in-Time role"], ["down"], ["timer", "Time-bound session", "Access expires"]],
+    lines: [
+      ["grc", "How do users get production access without holding the role all the time?"],
+      ["iam", "We’ll use SailPoint IdentityIQ’s RBAC model. A role can bundle different types of entitlements."],
+      ["grc", "Could production and non-production access end up bundled together in one role?"],
+      ["iam", "No. Role intelligence will prevent that mix. Eligible users activate the production role only for approved work and a limited time."]
+    ]
+  },
+  {
+    eyebrow: "The approval model · 05 / 13",
+    title: "Approve eligibility once",
+    summary: "A one-time request establishes who may activate a JIT role. The manager and role owner approve eligibility; activations follow policy and work checks, and eligibility is periodically reviewed through User Access Re-certification.",
+    art: [["person", "User requests eligibility", "JIT-Prod-Operator"], ["pair", "Manager approval", "Role owner approval"], ["down"], ["safe", "Eligible for activation", "Approved role is available"]],
+    lines: [
+      ["grc", "If every activation needs manager and role-owner approval, they’ll be flooded with requests."],
+      ["iam", "We’ll have the user request eligibility once. Their manager and the role owner approve that access."],
+      ["grc", "Then the user won’t need those same two approvals every time they activate the role?"],
+      ["iam", "Correct. Each activation follows the JIT policy and work checks; it doesn’t restart the eligibility approval."],
+      ["iam", "Pre-approved JIT access is also reviewed periodically as part of User Access Re-certification."]
+    ]
+  },
+  {
+    eyebrow: "The activation check · 06 / 13",
+    title: "Connect access to the work",
+    summary: "For routine work, use the user’s assigned incident or change request as evidence. Check that the requested role and privileges fit the work being handled.",
+    art: [["ticket", "Assigned work item", "Incident or change"], ["down"], ["safe", "Check user + scope", "Does the work justify this role?"], ["down"], ["role", "JIT activation", "Only the needed privilege"]],
+    lines: [
+      ["grc", "How can the system tell whether someone really needs an eligible role right now?"],
+      ["iam", "For routine work, the user links an incident or change request assigned to them."],
+      ["grc", "And the requested role’s privileges should match the scope of that work—not grant unrelated access."],
+      ["iam", "Yes. We’ll use the work item as evidence for activation, with a separate manager-approved urgent path when there’s no ticket."]
+    ]
+  },
+  {
+    eyebrow: "Architecture · 07 / 13",
+    title: "IdentityIQ RBAC, end to end",
+    summary: "SailPoint IdentityIQ is the control plane: RBAC roles bundle entitlement types, role intelligence separates production from non-production, and JIT activation is checked, time-limited, and removed at expiry.",
+    art: [["architecture"]],
+    lines: [
+      ["grc", "Can you show how this JIT design fits into our role model?"],
+      ["iam", "We’ll use SailPoint IdentityIQ and its RBAC model. A role can bundle multiple entitlement types, such as application rights, groups, and privileged access."],
+      ["grc", "How do we stop a combined role from including both production and non-production access?"],
+      ["iam", "IdentityIQ role intelligence enforces environment separation: production and non-production access cannot be bundled into the same role."],
+      ["iam", "Manager and role-owner approval establishes eligibility once. The activation flow then checks work or an approved exception, enforces the duration limit, and removes elevated access at expiry."]
+    ]
+  },
+  {
+    eyebrow: "Production console · 08 / 13",
+    title: "Before: the role is inactive",
+    summary: "Kelly is signed in to production, but the privileged role is not active. The assigned work item alone does not grant elevated access.",
+    art: [["console", "before"]],
+    lines: [
+      ["iam", "Kelly, you’re eligible for Prod-Operator, but it’s inactive. Your normal production session has no elevated privileges."],
+      ["ops", "I’m assigned INC-4821. If I try the restart before activating the role, what happens?"],
+      ["iam", "The command is denied. First activate the role for this work item, then choose a duration within policy."]
+    ]
+  },
+  {
+    eyebrow: "Production console · 09 / 13",
+    title: "After: activate for the task",
+    summary: "Kelly activates the eligible role against the assigned incident for a selected, policy-capped duration. The same command now succeeds; access expires automatically.",
+    art: [["console", "after"]],
+    lines: [
+      ["ops", "I activate Prod-Operator for INC-4821 for 60 minutes—just an illustrative duration."],
+      ["iam", "The policy checks your eligibility, assigned work item, and maximum duration before activation."],
+      ["ops", "Now the same restart command is permitted. When the activation ends, my elevated role is removed automatically."],
+      ["iam", "That’s the new process: approved access for this task, active only for the time you need."]
+    ]
+  },
+  {
+    eyebrow: "The exception path · 10 / 13",
+    title: "Urgent work, no ticket yet?",
+    summary: "A genuine emergency may not have an incident or change request ready. Provide an exception route that requires manager approval before activation.",
+    art: [["alert", "Urgent production need", "No linked incident / change"], ["down"], ["gold", "Manager review", "Exception approval"], ["down"], ["safe", "Time-bound activation", "Reason recorded"]],
+    lines: [
+      ["ops", "What if production is down and there’s no incident assigned to me yet?"],
+      ["iam", "Use the urgent exception path. Your manager must approve the activation before the role becomes active."],
+      ["ops", "I’ll provide the reason, and the same maximum duration still applies?"],
+      ["iam", "Yes. We record the justification, require approval, and keep the activation time-bound."]
+    ]
+  },
+  {
+    eyebrow: "The time limit · 11 / 13",
+    title: "Privilege with an end time",
+    summary: "Every activation is for a selected duration, subject to a configured maximum. At expiry, the elevated role is removed automatically.",
+    art: [["safe", "Activation approved", "Selected duration"], ["down"], ["timer", "Maximum duration enforced", "Session countdown"], ["down"], ["alert", "Role expires", "Privilege removed"]],
+    lines: [
+      ["ops", "I can select a duration, but I can’t keep extending the activation beyond the policy limit?"],
+      ["iam", "Right. Every activation is capped at the maximum duration configured for that role."],
+      ["ops", "And when time runs out, I don’t have to remember to remove my own access?"],
+      ["iam", "Correct. The activation expires and the elevated access is removed automatically."]
+    ]
+  },
+  {
+    eyebrow: "The rollout · 12 / 13",
+    title: "Move existing access over",
+    summary: "Engineer the JIT roles, migrate users who held permanent high-privilege production access, then remove those permanent assignments.",
+    art: [["role", "Build JIT roles", "Approval + activation policy"], ["down"], ["person", "Migrate current users", "Existing privileged users"], ["down"], ["alert", "Remove standing access", "No permanent high privilege"]],
+    lines: [
+      ["iam", "The JIT roles and activation controls are ready. IAM will coordinate the migration."],
+      ["iam", "We’ll move every user with permanent high-privilege production access to the matching JIT role."],
+      ["iam", "Then we’ll remove the old standing assignments and verify no permanent elevated access remains."],
+      ["iam", "That leaves users able to activate approved access only when their work requires it."]
+    ]
+  },
+  {
+    eyebrow: "The outcome · 13 / 13",
+    title: "Less idle access. More control.",
+    summary: "The change eliminated permanent high-privilege production access and reduced idle production access by 48%.",
+    art: [["metric", "48%", "reduction in idle production access"], ["pair", "No permanent high-privilege production access", "Activate only for approved work"], ["stamp", "Just in Time · Just enough · Just for now"]],
+    lines: [
+      ["iam", "The migration removed permanent high-privilege production access."],
+      ["iam", "It also reduced idle production access by 48%."],
+      ["ops", "I can still do approved production work—by activating access for the task and time I need."],
+      ["iam", "That’s the new operating model: no standing privilege, and access expires when the work window ends."]
+    ]
+  }
+];
+
+const $ = id => document.getElementById(id);
+let sceneIndex = 0;
+let lineIndex = 0;
+let running = false;
+let voiceOn = true;
+let started = false;
+let timer = 0;
+let speakToken = 0;
+let voices = [];
+let currentUtterance = null;
+const pace = () => Number($("pace").value);
+
+function consoleMarkup(mode) {
+  const after = mode === "after";
+  const lines = after
+    ? [
+        ["prompt", "Kelly@prod-bastion:~$ # Prod-Operator active · INC-4821 · 60m*", 0.15],
+        ["dim", "*Sample duration; actual maximum is policy-defined.", 0.8],
+        ["prompt", "Kelly@prod-bastion:~$ sudo systemctl restart payments-api", 1.35],
+        ["dim", "Checking active JIT role and approved command…", 2.2],
+        ["success", "✔ Command approved for active role", 3],
+        ["success", "payments-api restarted successfully", 3.6],
+        ["dim", "Role expires automatically when activation ends.", 4.2]
+      ]
+    : [
+        ["prompt", "Kelly@prod-bastion:~$ sudo systemctl restart payments-api", 0.15],
+        ["error", "ACCESS DENIED: Prod-Operator is not active", 1.05],
+        ["dim", "No elevated privileges in this session.", 1.7],
+        ["dim", "Activate an eligible role for assigned work.", 2.35]
+      ];
+  return `<div class="console-scene ${after ? "after" : "before"}">
+    <div class="operator"><span class="operator-avatar" aria-hidden="true">J</span><span><b>Kelly</b><small>Production Engineer · on call</small></span><span class="console-tag">ILLUSTRATIVE<br>SAMPLE FLOW</span></div>
+    <div class="terminal" aria-label="Illustrative production terminal ${after ? "after" : "before"} JIT activation">
+      <div class="terminal-head"><span class="terminal-dot"></span><span class="terminal-dot"></span><span class="terminal-dot"></span><span class="terminal-title">Kelly@prod-bastion — production session</span></div>
+      <div class="terminal-body">${lines.map(([kind, text, delay]) => `<div class="terminal-line ${kind}" style="--delay:${delay}s">${text}</div>`).join("")}</div>
+    </div>
+  </div>`;
+}
+
+function architectureMarkup() {
+  return `<div class="architecture" role="group" aria-label="SailPoint IdentityIQ Just-in-Time Access architecture">
+    <div class="arch-card">
+      <label>ONE-TIME ELIGIBILITY</label>
+      <strong>User requests an eligible RBAC role</strong>
+      <small>Manager + role owner approve</small>
+    </div>
+    <div class="arch-arrow" aria-hidden="true">↓</div>
+    <section class="arch-iiq" aria-label="SailPoint IdentityIQ RBAC">
+      <div class="arch-head"><strong>SailPoint IdentityIQ</strong><span>RBAC role model · JIT control plane</span></div>
+      <div class="arch-grid">
+        <div class="arch-card">
+          <label>ROLE COMPOSITION</label>
+          <strong>One role can bundle multiple entitlement types</strong>
+          <div class="arch-tags"><span>Application rights</span><span>Groups</span><span>Privileges</span></div>
+        </div>
+        <div class="arch-card">
+          <label>ENVIRONMENT INTELLIGENCE</label>
+          <div class="arch-environments"><span class="prod">Production</span><b>≠</b><span class="nonprod">Non-production</span></div>
+          <small>Role intelligence prevents both from being bundled into one role.</small>
+        </div>
+      </div>
+    </section>
+    <div class="arch-arrow" aria-hidden="true">↓</div>
+    <div class="arch-row">
+      <div class="arch-card">
+        <label>ACTIVATION EVIDENCE</label>
+        <strong>Assigned incident / change</strong>
+        <small>Urgent exception → manager approval</small>
+      </div>
+      <div class="arch-card">
+        <label>JIT POLICY CHECK</label>
+        <strong>Eligibility + work scope</strong>
+        <small>Selected duration ≤ role maximum</small>
+      </div>
+    </div>
+    <div class="arch-arrow" aria-hidden="true">↓</div>
+    <div class="arch-card target">
+      <label>TIME-BOUND PRODUCTION ACCESS</label>
+      <strong>Approved role entitlements are active for the activation window</strong>
+      <small>At expiry, the activation ends and elevated production access is removed.</small>
+    </div>
+  </div>`;
+}
+
+function personMarkup(who) {
+  const person = cast[who];
+  const facialHair = person.facialHair
+    ? `<path d="M33 53c3 2 7 2 10 0 4 3 10 3 14 0 3 2 7 2 10 0l-2 8c-4 6-9 9-15 9s-11-3-15-9z" fill="${person.hair}" opacity=".9"/>`
+    : "";
+  const glasses = person.glasses
+    ? `<g fill="none" stroke="#27313b" stroke-width="2.2"><rect x="32" y="39" width="17" height="14" rx="5"/><rect x="51" y="39" width="17" height="14" rx="5"/><path d="M49 44h2M32 43l-4-2M68 43l4-2"/></g>`
+    : "";
+  return `<div class="person" data-person="${who}">
+    <svg class="person-art" viewBox="0 0 100 118" aria-hidden="true">
+      <path d="M10 118c2-27 15-41 40-41s38 14 40 41z" fill="${person.shirt}"/>
+      <path d="M43 67h14v18H43z" fill="${person.skin}"/>
+      <ellipse cx="50" cy="45" rx="21" ry="25" fill="${person.skin}"/>
+      <path d="M29 43c-3-18 6-31 22-31 16 0 24 11 21 30-5-8-11-12-20-12-10 0-17 5-23 13z" fill="${person.hair}"/>
+      <circle cx="42" cy="46" r="2" fill="#26313b"/>
+      <circle cx="58" cy="46" r="2" fill="#26313b"/>
+      ${glasses}
+      ${facialHair}
+      <path class="avatar-mouth" d="M44 60q6 4 12 0" fill="none" stroke="${person.facialHair ? "#e4b79b" : "#754c3b"}" stroke-width="2" stroke-linecap="round"/>
+      <path class="avatar-gesture" d="M20 94q-12-13-3-23" fill="none" stroke="${person.skin}" stroke-width="7" stroke-linecap="round"/>
+    </svg>
+    <span class="person-name">${person.name}</span>
+    <span class="person-role">${person.role}</span>
+  </div>`;
+}
+
+function roomMarkup(scene) {
+  const participants = [...new Set(scene.lines.map(([who]) => who))];
+  return `<div class="room-board" aria-hidden="true">
+      <span class="board-title">JIT ACCESS WORKSHOP</span>
+      <div class="board-flow"><span>Approved role</span><b>→</b><span>Activate for work</span><b>→</b><span>Auto-expire</span></div>
+    </div>
+    <div class="spoken-bubble" aria-label="Current speaker">
+      <p class="spoken-by"><strong id="spoken-name">Conversation ready</strong><span id="spoken-role"></span></p>
+      <p class="spoken-line" id="spoken-line">Select Start to join the conversation.</p>
+    </div>
+    <div class="meeting-table" aria-hidden="true"></div>
+    <div class="people" aria-label="People in this conversation">${participants.map(personMarkup).join("")}</div>`;
+}
+
+function participantCountLabel(scene) {
+  const count = new Set(scene.lines.map(([who]) => who)).size;
+  return `${count} ${count === 1 ? "person" : "people"}`;
+}
+
+function visualMarkup(items) {
+  return `<div class="visual-head"><span>Access journey</span><span>${String(sceneIndex + 1).padStart(2, "0")} / ${scenes.length}</span></div><div class="diagram">${items.map((item, index) => {
+    if (item[0] === "down" || item[0] === "down-red") return `<span class="arrow-down ${item[0] === "down-red" ? "pulse" : ""}" style="animation-delay:${index * .07}s" aria-hidden="true">↓</span>`;
+    if (item[0] === "pair") return `<div class="pair">${item.slice(1).map((text, i) => `<span class="mini ${i === 0 ? "active" : ""}" style="animation-delay:${index * .07}s">${text}</span>`).join("")}</div>`;
+    if (item[0] === "console") return consoleMarkup(item[1]);
+    if (item[0] === "architecture") return architectureMarkup();
+    if (item[0] === "metric") return `<div class="metric">${item[1]}</div><div class="metric-caption">${item[2]}</div>`;
+    if (item[0] === "stamp") return `<span class="stamp">✓ &nbsp;${item[1]}</span>`;
+    if (item[0] === "timer") return `<div class="timer"><div class="timer-label"><span>${item[1]}</span><b>${item[2]}</b></div><div class="timer-track"><div class="timer-fill"></div></div></div>`;
+    const styles = { danger: "danger", alert: "danger", gold: "gold", safe: "safe" };
+    const icons = { person: "◉", role: "▣", danger: "⚠", alert: "!", safe: "✓", ticket: "▤", gold: "↗" };
+    const kind = item[0];
+    return `<div class="node ${styles[kind] || ""}" style="animation-delay:${index * .07}s"><span class="node-icon" aria-hidden="true">${icons[kind] || "•"}</span><span><b>${item[1]}</b><small>${item[2]}</small></span></div>`;
+  }).join("")}</div>`;
+}
+
+function updateProgress() {
+  const amount = ((sceneIndex + 1) / scenes.length) * 100;
+  $("progress").style.width = `${amount}%`;
+  $("progress-track").setAttribute("aria-valuenow", Math.round(amount));
+}
+
+function showScene(index, preserveRunning = running) {
+  clearTimeout(timer);
+  cancelSpeech();
+  sceneIndex = (index + scenes.length) % scenes.length;
+  lineIndex = 0;
+  running = preserveRunning;
+  $("stage").classList.toggle("paused", !running);
+  const scene = scenes[sceneIndex];
+  $("eyebrow").textContent = scene.eyebrow;
+  $("title").textContent = scene.title;
+  $("summary").textContent = scene.summary;
+  $("visual").innerHTML = visualMarkup(scene.art);
+  $("transcript").innerHTML = roomMarkup(scene);
+  $("turn-count").textContent = `${participantCountLabel(scene)} · ${scene.lines.length} ${scene.lines.length === 1 ? "turn" : "turns"}`;
+  [...$("dots").children].forEach((dot, i) => {
+    dot.classList.toggle("current", i === sceneIndex);
+    dot.classList.toggle("visited", i < sceneIndex);
+    dot.setAttribute("aria-current", i === sceneIndex ? "step" : "false");
+  });
+  updateProgress();
+  $("play").textContent = running ? "Pause" : "Play";
+  $("play").setAttribute("aria-label", running ? "Pause walkthrough" : "Play walkthrough");
+  $("visual").setAttribute("aria-label", `Illustration: ${scene.title}`);
+  if (running) {
+    if ("speechSynthesis" in window) speechSynthesis.resume();
+    advanceLine();
+  }
+}
+
+function cancelSpeech() {
+  speakToken++;
+  clearTimeout(timer);
+  if ("speechSynthesis" in window) speechSynthesis.cancel();
+  currentUtterance = null;
+}
+
+function loadVoices() {
+  if (!("speechSynthesis" in window)) return;
+  voices = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang));
+}
+
+function voiceFor(who) {
+  if (who !== "iam") return voices[0];
+  const googleVoices = voices.filter(v => /google/i.test(v.name));
+  const maleVoice = /\b(Alex|Daniel|Tom|Nathan|Aaron|Evan|Arthur|Oliver|Fred|Ralph|Reed|Rocko|Male)\b/i;
+  //const maleVoice = /\b(Reed|Rocko|Male)\b/i;
+  return googleVoices.find(v => /^en-IN$/i.test(v.lang) && maleVoice.test(v.name))
+    || googleVoices.find(v => maleVoice.test(v.name))
+    || googleVoices.find(v => /^en-IN$/i.test(v.lang))
+    || googleVoices[0]
+
+    || voices.find(v => /^en-GB$/i.test(v.lang) && /^Fred$/i.test(v.name))
+    || voices.find(v => /^en-GB$/i.test(v.lang) && maleVoice.test(v.name))
+    || voices.find(v => /^en-IN$/i.test(v.lang) && /\bRishi\b/i.test(v.name))
+    || voices.find(v => /^en-IN$/i.test(v.lang))
+    || voices.find(v => maleVoice.test(v.name))
+    || voices[0];
+}
+
+function speechText(text) {
+  return text.replace(/\bRBAC\b/gi, "R-Back").replace(/\bJIT\b/gi, "Jit").replace(/\bIAM\b/gi, "I-A-M").replace(/\bGRC\b/gi, "G-R-C").replace(/\bSrinivasagopalan\b/gi, "Sreenivaasagopaalan");
+}
+
+function speakLine(text, who, done) {
+  if (!voiceOn || !("speechSynthesis" in window)) {
+    timer = setTimeout(done, Math.max(1300, text.split(/\s+/).length * 330 * pace()));
+    return;
+  }
+  const token = ++speakToken;
+  const utterance = new SpeechSynthesisUtterance(speechText(text));
+  const selected = voiceFor(who);
+  if (selected) {
+    utterance.voice = selected;
+    utterance.lang = selected.lang;
+  }
+  utterance.rate = Math.min(1.15, Math.max(.72, (who === "iam" ? .94 : .9) / pace()));
+  utterance.pitch = who === "iam" ? .98 : who === "grc" ? 1.04 : 1.1;
+  utterance.volume = 1;
+  currentUtterance = utterance;
+  utterance.onend = () => {
+    if (token !== speakToken) return;
+    currentUtterance = null;
+    done();
+  };
+  utterance.onerror = event => {
+    if (token !== speakToken) return;
+    if (event.error === "canceled" || event.error === "interrupted") return;
+    timer = setTimeout(done, 1000);
+  };
+  speechSynthesis.speak(utterance);
+}
+
+function advanceLine() {
+  if (!running) return;
+  const scene = scenes[sceneIndex];
+  if (lineIndex >= scene.lines.length) {
+    timer = setTimeout(() => showScene(sceneIndex + 1, true), 1800 * pace());
+    return;
+  }
+  const [who, text] = scene.lines[lineIndex];
+  const room = $("transcript");
+  room.dataset.active = who;
+  room.querySelectorAll(".person").forEach(person => person.classList.toggle("active", person.dataset.person === who));
+  $("spoken-name").textContent = cast[who].name;
+  $("spoken-role").textContent = cast[who].role;
+  const bubble = $("spoken-line");
+  bubble.classList.remove("pop");
+  bubble.textContent = text;
+  bubble.offsetWidth;
+  bubble.classList.add("pop");
+  $("turn-count").textContent = `Turn ${lineIndex + 1} of ${scene.lines.length} · ${participantCountLabel(scene)}`;
+  lineIndex++;
+  speakLine(text, who, () => {
+    if (!running) return;
+    timer = setTimeout(advanceLine, 550 * pace());
+  });
+}
+
+function begin() {
+  started = true;
+  $("cover").hidden = true;
+  running = true;
+  if (!voices.length) loadVoices();
+  showScene(sceneIndex, true);
+}
+
+function pause() {
+  running = !running;
+  $("stage").classList.toggle("paused", !running);
+  $("play").textContent = running ? "Pause" : "Play";
+  $("play").setAttribute("aria-label", running ? "Pause walkthrough" : "Play walkthrough");
+  if (!running) {
+    clearTimeout(timer);
+    if ("speechSynthesis" in window) speechSynthesis.pause();
+  } else {
+    if ("speechSynthesis" in window) speechSynthesis.resume();
+    if (currentUtterance && "speechSynthesis" in window) return;
+    advanceLine();
+  }
+}
+
+function goTo(index) {
+  if (!started) {
+    sceneIndex = index;
+    begin();
+  }
+  else showScene(index, true);
+}
+
+scenes.forEach((scene, index) => {
+  const dot = document.createElement("button");
+  dot.className = "dot";
+  dot.type = "button";
+  dot.setAttribute("aria-label", `Go to scene ${index + 1}: ${scene.title}`);
+  dot.addEventListener("click", () => goTo(index));
+  $("dots").append(dot);
+});
+
+$("start").addEventListener("click", begin);
+$("play").addEventListener("click", () => started ? pause() : begin());
+$("stage").addEventListener("click", event => {
+  if (!started || event.target.closest("button, a, input, select, textarea")) return;
+  pause();
+});
+$("previous").addEventListener("click", () => goTo(sceneIndex - 1));
+$("next").addEventListener("click", () => goTo(sceneIndex + 1));
+const architectureControl = $("architecture-control");
+const architectureButton = $("architecture");
+const architecturePopover = $("architecture-popover");
+architecturePopover.innerHTML = architectureMarkup();
+let architecturePinned = false;
+let architectureFocusSuppressed = false;
+function setArchitecturePopup(open) {
+  architecturePopover.hidden = !open;
+  architectureButton.setAttribute("aria-expanded", String(open));
+}
+architectureControl.addEventListener("mouseenter", () => {
+  if (!architecturePinned) setArchitecturePopup(true);
+});
+architectureControl.addEventListener("mouseleave", () => {
+  if (!architecturePinned && !architectureControl.contains(document.activeElement)) setArchitecturePopup(false);
+});
+architectureControl.addEventListener("focusin", () => {
+  if (!architectureFocusSuppressed) setArchitecturePopup(true);
+});
+architectureControl.addEventListener("focusout", event => {
+  if (!architecturePinned && !architectureControl.contains(event.relatedTarget)) setArchitecturePopup(false);
+});
+architectureButton.addEventListener("click", () => {
+  architecturePinned = !architecturePinned;
+  setArchitecturePopup(architecturePinned || architectureControl.matches(":hover"));
+});
+document.addEventListener("pointerdown", event => {
+  if (!architectureControl.contains(event.target)) {
+    architecturePinned = false;
+    setArchitecturePopup(false);
+  }
+});
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && !architecturePopover.hidden) {
+    architecturePinned = false;
+    setArchitecturePopup(false);
+    architectureFocusSuppressed = true;
+    architectureButton.focus();
+    architectureFocusSuppressed = false;
+  }
+});
+$("restart").addEventListener("click", () => {
+  if (!started) { begin(); return; }
+  showScene(0, true);
+});
+$("voice").addEventListener("click", () => {
+  voiceOn = !voiceOn;
+  $("voice").textContent = `Voice: ${voiceOn ? "On" : "Off"}`;
+  $("voice").setAttribute("aria-pressed", String(voiceOn));
+  if (started) showScene(sceneIndex, running);
+});
+$("pace").addEventListener("change", () => {
+  if (started && running) showScene(sceneIndex, true);
+});
+if ("speechSynthesis" in window) {
+  loadVoices();
+  speechSynthesis.addEventListener("voiceschanged", loadVoices);
+} else {
+  $("voice").disabled = true;
+  $("voice").textContent = "Voice unavailable";
+}
+showScene(0, false);
+</script>
+</body>
+</html>
